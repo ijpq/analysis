@@ -29,6 +29,8 @@ _UNARY = {
     "abs": L.op_abs,
     "sign": L.op_sign,
     "neg": L.op_neg,
+    "cs_breadth": L.cs_breadth,
+    "ts_consecutive": L.ts_consecutive,
 }
 
 # binary element-wise: f(frame, frame)

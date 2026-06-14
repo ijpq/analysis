@@ -79,6 +79,30 @@ divergence factor:
 Operators are declared once in `operators/registry.py`; adding one there makes
 it available to the evaluator and the agent simultaneously.
 
+## Market regime / timing layer
+
+`regime.py` adds a second, orthogonal layer on top of the cross-sectional
+search: whole-market `date -> scalar` indicators (derivatives sentiment,
+liquidity, breadth) for position gating and for *conditioning* factor
+evaluation by market state.
+
+- `compute_indicators(ds)` derives turnover, breadth, advance/decline,
+  realized vol and dispersion from the price panel (offline-runnable).
+- `load_external_indicators(...)` is the wiring point for real feeds
+  (IH/IF basis, option PCR, iVX, margin-buy ratio, main-capital inflow).
+- `label_regime(...)` classifies each day into risk_on / neutral / risk_off
+  using **adaptive quantile thresholds** (not hard-coded magic numbers).
+- `evaluate_by_regime(factor, ds)` reports RankIC within each regime, a
+  state-based complement to walk-forward validation.
+
+New breadth-style operators (in `operators/library.py`):
+- `cs_breadth(x)` : per-date positive fraction, broadcast across symbols.
+- `ts_consecutive(x)` : per-symbol run length of consecutive positive values
+  (models "consecutive limit-up boards").
+
+Note: dashboard thresholds such as "turnover > 1.2T" or "blow-up rate > 40%"
+are treated as **continuous variables**, never hard-coded, to avoid
+overfitting and regime drift.
 ## Deployment notes (Linux)
 
 - Pin Python 3.10–3.12 (Qlib lacks 3.13 wheels at time of writing).

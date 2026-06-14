@@ -123,3 +123,40 @@ def ts_corr(x: Frame, y: Frame, d: int) -> Frame:
 def ts_cov(x: Frame, y: Frame, d: int) -> Frame:
     x, y = x.align(y, join="inner")
     return x.rolling(window=d, min_periods=d).cov(y)
+
+
+# --------------------------------------------------------------------------
+# breadth / streak (market-state inspired, see regime.py)
+# --------------------------------------------------------------------------
+def cs_breadth(x: Frame) -> Frame:
+    """Per-date fraction of symbols with a positive value, broadcast back to
+    every symbol. Turns a cross-sectional condition (e.g. limit-up flag) into
+    a market-breadth time series usable inside expressions.
+    """
+    frac = (x > 0).sum(axis=1) / x.notna().sum(axis=1).replace(0, np.nan)
+    return pd.DataFrame(
+        np.repeat(frac.to_numpy()[:, None], x.shape[1], axis=1),
+        index=x.index,
+        columns=x.columns,
+    )
+
+
+def ts_consecutive(x: Frame) -> Frame:
+    """Per-symbol run-length of consecutive positive values ending at each date.
+
+    Resets to 0 whenever the value is <= 0 or missing. Models "consecutive
+    limit-up boards" / streak-style breadth signals.
+    """
+    pos = (x > 0).astype(float)
+    pos = pos.where(x.notna(), 0.0)
+    # cumulative count that resets at each zero, computed column-wise
+    out = pos.copy()
+    arr = pos.to_numpy(copy=True)
+    for j in range(arr.shape[1]):
+        run = 0.0
+        col = arr[:, j]
+        for i in range(col.shape[0]):
+            run = run + 1.0 if col[i] > 0 else 0.0
+            col[i] = run
+    out.iloc[:, :] = arr
+    return out
