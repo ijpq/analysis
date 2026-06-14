@@ -1,0 +1,25 @@
+# Example run configuration (consumed by your own driver if desired;
+# the CLI currently takes flags, but this documents sane defaults).
+data:
+  source: synthetic        # auto | synthetic | qlib
+  n_symbols: 60
+  n_days: 500
+  seed: 7
+  qlib:
+    provider_uri: ~/.qlib/qlib_data/cn_data
+    region: cn
+    market: csi300
+    start_time: "2018-01-01"
+    end_time: "2020-12-31"
+
+search:
+  generations: 8
+  population: 12
+  elite: 4
+  oos_frac: 0.4
+  accept_oos_ic: 0.02
+  accept_novelty: 0.3
+  backend: auto            # auto | rule | llm
+
+llm:
+  model: gpt-4o-mini
